@@ -1,5 +1,6 @@
 const BaseProvider = require('./base');
 const { formatSwedishTimestamp } = require('../utils');
+const { fetchLiveRace } = require('./biathlon-live');
 
 /**
  * Biathlon Data Provider
@@ -788,10 +789,21 @@ class BiathlonProvider extends BaseProvider {
         const hasResultStatus = ['OFFICIAL', 'PROVISIONAL', 'UNOFFICIAL'].includes(normalizedResultStatus);
         const hasResults = Boolean(resultsPayload?.IsResult) || hasResultStatus;
         const resultsList = Array.isArray(resultsPayload?.Results) ? resultsPayload.Results : null;
-        const results = hasResults ? resultsList : null;
+        let results = hasResults ? resultsList : null;
         let startList = (!hasResults && resultsPayload?.IsStartList && resultsList) ? resultsList : null;
         if (!startList && Array.isArray(startListPayload?.Results) && startListPayload.Results.length > 0) {
             startList = startListPayload.Results;
+        }
+
+        // The IBU REST API publishes no times until the race is over. While a race is live,
+        // overlay real-time standings from IBU's live backend; fall back to REST if unavailable.
+        let live = null;
+        if (race.state === 'live' && ibuRaceId && !hasResults) {
+            live = await fetchLiveRace(ibuRaceId);
+        }
+        if (live) {
+            results = live.rows;
+            startList = null;
         }
 
         const competition = resultsPayload?.Competition || startListPayload?.Competition || null;
@@ -803,11 +815,18 @@ class BiathlonProvider extends BaseProvider {
             event,
             results,
             startList,
-            resultMeta: resultsPayload ? {
+            resultMeta: live ? {
+                isResult: false,
+                isStartList: false,
+                isLive: true,
+                finishedCount: live.finishedCount,
+                onCourseCount: live.onCourseCount,
+                totalCount: live.totalCount
+            } : (resultsPayload ? {
                 isResult: Boolean(resultsPayload.IsResult),
                 isStartList: Boolean(resultsPayload.IsStartList)
-            } : null,
-            source: race.source || (competition ? 'ibu' : 'static'),
+            } : null),
+            source: live ? 'ibu-live' : (race.source || (competition ? 'ibu' : 'static')),
             lastUpdated: formatSwedishTimestamp()
         };
     }

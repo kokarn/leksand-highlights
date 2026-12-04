@@ -8,6 +8,7 @@ import {
 } from '../api/shl';
 
 const AUTO_REFRESH_INTERVAL_MS = 20000;
+const LIVE_MODAL_REFRESH_INTERVAL_MS = 10000;
 const STARTING_SOON_WINDOW_MINUTES = 30;
 const RECENT_START_WINDOW_MINUTES = 90;
 
@@ -139,6 +140,25 @@ export function useBiathlonData(activeSport, selectedNations, selectedGenders, o
 
         return () => clearInterval(intervalId);
     }, [races, activeSport, shouldAutoRefreshRaces, loadData]);
+
+    // Keep an open live race fresh (the live feed changes every few seconds)
+    const selectedRaceId = selectedRace ? (selectedRace.ibuRaceId || selectedRace.uuid) : null;
+    const selectedRaceIsLive = selectedRace?.state === 'live';
+    useEffect(() => {
+        if (!selectedRaceId || !selectedRaceIsLive) return;
+        const intervalId = setInterval(async () => {
+            const requestId = detailsRequestIdRef.current;
+            try {
+                const details = await fetchBiathlonRaceDetails(selectedRaceId);
+                if (detailsRequestIdRef.current === requestId) {
+                    setRaceDetails(details);
+                }
+            } catch (error) {
+                console.error('Failed to auto-refresh live race details', error);
+            }
+        }, LIVE_MODAL_REFRESH_INTERVAL_MS);
+        return () => clearInterval(intervalId);
+    }, [selectedRaceId, selectedRaceIsLive]);
 
     // Load standings when switching to standings view
     useEffect(() => {

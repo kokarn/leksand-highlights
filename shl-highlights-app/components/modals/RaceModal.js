@@ -137,6 +137,8 @@ const ResultRow = ({ item, index, hasResults, isExpanded, onToggle, isRaceComple
     const resultValue = (() => {
         if (!item) return '-';
         if (item.IRM) return item.IRM;
+        // Live standings: time is the athlete's latest checkpoint, not a final result.
+        if (item.LiveState === 'not-started') return '-';
         if (hasResults) {
             return item.Result || item.TotalTime || item.RunTime || item.Behind || '-';
         }
@@ -185,6 +187,12 @@ const ResultRow = ({ item, index, hasResults, isExpanded, onToggle, isRaceComple
                     )}
                     {hasShootingData && !isExpanded && (
                         <ShootingInline shootings={shootings} shootingTotal={shootingTotal} />
+                    )}
+                    {item?.LiveState === 'on-course' && (
+                        <Text style={themedStyles.startInfoText}>On course{item.LiveKm ? ` · ${item.LiveKm} km` : ''}{item.Behind ? ` · ${item.Behind}` : ''}</Text>
+                    )}
+                    {item?.LiveState === 'finished' && item.Behind && (
+                        <Text style={themedStyles.startInfoText}>{item.Behind}</Text>
                     )}
                     {startInfo && !hasResults && (
                         <Text style={themedStyles.startInfoText}>Start: {startInfo}</Text>
@@ -521,14 +529,18 @@ export const RaceModal = ({ race, details, visible, onClose, loading, onRefresh,
         return 'Completed';
     };
     const statusLabel = getStatusLabel();
-    const resultTitle = hasResults ? 'Results' : (hasStartList ? 'Start list' : 'Results');
+    const isLiveStandings = Boolean(details?.resultMeta?.isLive);
+    const liveMeta = details?.resultMeta;
+    const resultTitle = isLiveStandings ? 'Live standings' : hasResults ? 'Results' : (hasStartList ? 'Start list' : 'Results');
 
     // Race format info
     const shootingsCount = competition?.NrShootings || raceInfo?.shootings;
     const km = competition?.km || raceInfo?.km;
 
     let infoNoteText = 'Official results will appear here once published.';
-    if (hasResults) {
+    if (isLiveStandings) {
+        infoNoteText = `${liveMeta.finishedCount} finished · ${liveMeta.onCourseCount} on course · ${liveMeta.totalCount} starters. Updates automatically.`;
+    } else if (hasResults) {
         const shootingNote = shootingsCount
             ? `This race has ${shootingsCount} shooting stages (5 targets each).`
             : '';
