@@ -189,7 +189,7 @@ const ResultRow = ({ item, index, hasResults, isExpanded, onToggle, isRaceComple
                         <ShootingInline shootings={shootings} shootingTotal={shootingTotal} />
                     )}
                     {item?.LiveState === 'on-course' && (
-                        <Text style={themedStyles.startInfoText}>On course{item.LiveKm ? ` · ${item.LiveKm} km` : ''}{item.Behind ? ` · ${item.Behind}` : ''}</Text>
+                        <Text style={[themedStyles.startInfoText, { flexBasis: '100%' }]} numberOfLines={1}>On course{item.LiveKm ? ` · ${item.LiveKm} km` : ''}{item.Behind ? ` · ${item.Behind}` : ''}</Text>
                     )}
                     {item?.LiveState === 'finished' && item.Behind && (
                         <Text style={themedStyles.startInfoText}>{item.Behind}</Text>
@@ -1044,9 +1044,11 @@ const createStyles = (colors) => StyleSheet.create({
     },
     resultMetaRow: {
         flexDirection: 'row',
-        flexWrap: 'nowrap',
+        flexWrap: 'wrap',
         alignItems: 'center',
-        gap: 10
+        columnGap: 10,
+        rowGap: 2,
+        flexShrink: 1
     },
     resultNation: {
         color: colors.textSecondary,
@@ -1055,7 +1057,8 @@ const createStyles = (colors) => StyleSheet.create({
     },
     startInfoText: {
         color: colors.textMuted,
-        fontSize: 12
+        fontSize: 12,
+        flexShrink: 1
     },
     expandedShooting: {
         marginTop: 12,
@@ -1064,6 +1067,7 @@ const createStyles = (colors) => StyleSheet.create({
         borderTopColor: colors.separator
     },
     resultValueContainer: {
+        flexShrink: 0,
         alignItems: 'flex-end',
         gap: 2
     },
