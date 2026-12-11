@@ -62,6 +62,7 @@ const { getAllGamesCached } = require('./modules/games-cache');
 const { refreshLiveGames } = require('./modules/live-games');
 const { buildTeamsIndex, queryTeams, usesEnvelopeApi, FOOTBALL_LEAGUES } = require('./modules/teams-index');
 const { formatSwedishTimestamp } = require('./modules/utils');
+const ical = require('./modules/ical');
 const notifier = require('./modules/notifier');
 const scheduler = require('./modules/scheduler');
 const goalWatcher = require('./modules/goal-watcher');
@@ -265,6 +266,59 @@ app.get('/api/sports', (req, res) => {
         };
     });
     res.json(sports);
+});
+
+/**
+ * GET /api/calendar/<feed>.ics
+ *
+ * iCalendar subscription feed. <feed> = any sport id (shl, hockeyallsvenskan,
+ * allsvenskan, svenska-cupen, europa-league-qual, conference-league-qual,
+ * biathlon) or "all". Optional ?team=<code|short name|long name> keeps only that
+ * team's matches (ignored for biathlon).
+ */
+const CALENDAR_SPORTS = ['shl', 'hockeyallsvenskan', 'allsvenskan', 'svenska-cupen', 'europa-league-qual', 'conference-league-qual', 'biathlon'];
+
+app.get('/api/calendar/:file', async (req, res) => {
+    const feed = String(req.params.file || '').toLowerCase().replace(/\.ics$/, '');
+    const sports = feed === 'all' ? CALENDAR_SPORTS : CALENDAR_SPORTS.filter(sport => sport === feed);
+    if (!sports.length) {
+        return res.status(404).json({ error: `Unknown calendar feed: ${feed}`, available: ['all', ...CALENDAR_SPORTS] });
+    }
+    try {
+        const events = [];
+        for (const sport of sports) {
+            try {
+                if (sport === 'biathlon') {
+                    let races = getCachedBiathlon();
+                    if (!races) {
+                        races = await getProvider('biathlon').fetchAllGames();
+                        setCachedBiathlon(races);
+                    }
+                    (races || []).forEach(race => {
+                        const event = ical.raceToEvent(race);
+                        if (event) { events.push(event); }
+                    });
+                } else {
+                    const games = await getAllGamesCached(sport);
+                    (games || []).forEach(game => {
+                        const event = ical.gameToEvent(game, sport);
+                        if (event && ical.matchesTeam(event, req.query.team)) { events.push(event); }
+                    });
+                }
+            } catch (error) {
+                console.error(`[Calendar] ${sport} failed:`, error.message);
+                if (sports.length === 1) { throw error; }
+            }
+        }
+        events.sort((a, b) => a.start - b.start);
+        const name = feed === 'all' ? 'GamePulse' : `GamePulse ${feed}`;
+        res.set('Content-Type', 'text/calendar; charset=utf-8');
+        res.set('Cache-Control', 'public, max-age=900');
+        res.send(ical.buildCalendar(events, { name: req.query.team ? `${name} (${req.query.team})` : name }));
+    } catch (error) {
+        console.error('Error building calendar feed:', error);
+        res.status(500).json({ error: error.message });
+    }
 });
 
 /**
