@@ -42,7 +42,18 @@ class SvenskaCupenProvider extends BaseProvider {
 
     async fetchLeagueData(options = {}) {
         const url = this.buildLeagueUrl(options);
-        const response = await fetch(url, { headers: this.headers });
+        let response = await fetch(url, { headers: this.headers });
+
+        if (!response.ok) {
+            // FotMob now fronts /api/data/* with a Cloudflare Turnstile challenge (403
+            // {"code":"TURNSTILE_SILENT"}), which silently zeroed the whole feed. The public
+            // league PAGE still serves the same JSON inside __NEXT_DATA__, so fall back to it.
+            const pageData = await this.fetchLeagueDataFromPage(options);
+            if (pageData) {
+                this._sourceUnavailableWarned = false;
+                return pageData;
+            }
+        }
 
         if (!response.ok) {
             // Don't throw on every 15s poll — that spammed the GoalWatcher error log
@@ -61,6 +72,47 @@ class SvenskaCupenProvider extends BaseProvider {
         // Source is back — allow a fresh warning if it fails again later.
         this._sourceUnavailableWarned = false;
         return response.json();
+    }
+
+    buildLeaguePageUrl(options = {}) {
+        const url = new URL(`https://www.fotmob.com/leagues/${this.leagueId}/overview/svenska-cupen`);
+        const season = options.season ? String(options.season).trim() : '';
+        if (season) {
+            url.searchParams.set('season', season);
+        }
+        return url.toString();
+    }
+
+    /**
+     * Pull the league payload out of the server-rendered page's __NEXT_DATA__ blob.
+     * Same shape as /api/data/leagues (fixtures, table, details, allAvailableSeasons).
+     * Returns null on any failure so callers keep their existing degrade path.
+     */
+    extractLeagueDataFromHtml(html) {
+        const match = String(html || '').match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+        if (!match) {
+            return null;
+        }
+        try {
+            const pageProps = JSON.parse(match[1])?.props?.pageProps;
+            return pageProps && pageProps.fixtures ? pageProps : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    async fetchLeagueDataFromPage(options = {}) {
+        try {
+            const response = await fetch(this.buildLeaguePageUrl(options), {
+                headers: { ...this.headers, Accept: 'text/html,application/xhtml+xml' }
+            });
+            if (!response.ok) {
+                return null;
+            }
+            return this.extractLeagueDataFromHtml(await response.text());
+        } catch (error) {
+            return null;
+        }
     }
 
     getTeamLogoUrl(teamId) {

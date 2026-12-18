@@ -172,3 +172,13 @@ test('fetchLeagueData degrades to null on a non-ok response, warning once', asyn
     // Warn once, not on every 15s poll — that used to bury real GoalWatcher errors.
     assert.equal(warnings.length, 1);
 });
+
+test('extractLeagueDataFromHtml reads the FotMob page payload (Turnstile fallback)', () => {
+    const payload = { props: { pageProps: { fixtures: { allMatches: [{ id: 1 }] }, details: { selectedSeason: '2026/2027' } } } };
+    const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(payload)}</script></html>`;
+    const data = provider.extractLeagueDataFromHtml(html);
+    assert.equal(data.details.selectedSeason, '2026/2027');
+    assert.equal(provider.extractMatchesFromLeagueData(data).length, 1);
+    assert.equal(provider.extractLeagueDataFromHtml('<html>no data</html>'), null);
+    assert.equal(provider.extractLeagueDataFromHtml('<script id="__NEXT_DATA__">{bad</script>'), null);
+});
