@@ -168,7 +168,8 @@ test('fetchLeagueData degrades to null on a non-ok response, warning once', asyn
         console.warn = originalWarn;
     }
 
-    assert.equal(calls, 2);
+    // Each failed fetch tries the API, then the page fallback.
+    assert.equal(calls, 4);
     // Warn once, not on every 15s poll — that used to bury real GoalWatcher errors.
     assert.equal(warnings.length, 1);
 });
