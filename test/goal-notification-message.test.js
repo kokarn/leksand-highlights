@@ -153,3 +153,10 @@ test('goal notification title copes with a missing team name and an unknown spor
     assert.equal(buildGoalNotificationTitle({ sport: 'shl', scoringTeamName: undefined }), '🏒 Goal!');
     assert.equal(buildGoalNotificationTitle({ sport: 'curling', scoringTeamName: 'AIK' }), '🏒 Goal: AIK');
 });
+
+test('goal notification brackets the scoring side\'s score', () => {
+    const base = { scorerName: 'Svensson', homeScore: 2, awayScore: 1, time: '12:34', period: '1st' };
+    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: true }), 'Svensson scores! [2] - 1 (12:34 1st)');
+    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: false }), 'Svensson scores! 2 - [1] (12:34 1st)');
+    assert.equal(buildGoalNotificationMessage(base), 'Svensson scores! 2-1 (12:34 1st)');
+});

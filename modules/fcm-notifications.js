@@ -656,7 +656,8 @@ function buildGoalNotificationMessage({
     homeScore,
     awayScore,
     time,
-    period
+    period,
+    isHomeTeam
 }) {
     const safeScorerName = normalizeKnownName(scorerName);
     const safeScoringTeamName = normalizeKnownName(scoringTeamName);
@@ -671,7 +672,15 @@ function buildGoalNotificationMessage({
     const normalizedHomeScore = normalizeNotificationScore(homeScore);
     const normalizedAwayScore = normalizeNotificationScore(awayScore);
     if (normalizedHomeScore !== null && normalizedAwayScore !== null) {
-        message += ` ${normalizedHomeScore}-${normalizedAwayScore}`;
+        // Bracket the scoring side's tally so the goal that just happened stands
+        // out: home goal "[2] - 1", away goal "2 - [1]". Unknown side keeps "2-1".
+        if (isHomeTeam === true) {
+            message += ` [${normalizedHomeScore}] - ${normalizedAwayScore}`;
+        } else if (isHomeTeam === false) {
+            message += ` ${normalizedHomeScore} - [${normalizedAwayScore}]`;
+        } else {
+            message += ` ${normalizedHomeScore}-${normalizedAwayScore}`;
+        }
     }
 
     const safeTime = typeof time === 'string' ? time.trim() : '';
@@ -730,7 +739,8 @@ async function sendGoalNotification(goal, options = {}) {
         homeScore,
         awayScore,
         time,
-        period
+        period,
+        isHomeTeam
     } = goal;
 
     const normalizedSport = normalizeSportForDeepLink(sport);
@@ -743,7 +753,8 @@ async function sendGoalNotification(goal, options = {}) {
         homeScore,
         awayScore,
         time,
-        period
+        period,
+        isHomeTeam
     });
     const normalizedHomeScore = normalizeNotificationScore(homeScore);
     const normalizedAwayScore = normalizeNotificationScore(awayScore);
