@@ -661,26 +661,30 @@ function buildGoalNotificationMessage({
 }) {
     const safeScorerName = normalizeKnownName(scorerName);
     const safeScoringTeamName = normalizeKnownName(scoringTeamName);
-    let message = 'Goal!';
+    let scorerMessage = 'Goal!';
 
     if (safeScorerName) {
-        message = `${safeScorerName} scores!`;
+        scorerMessage = `${safeScorerName} scores!`;
     } else if (safeScoringTeamName) {
-        message = `${safeScoringTeamName} scores!`;
+        scorerMessage = `${safeScoringTeamName} scores!`;
     }
 
+    // Score first, then scorer: "[2] - 1 Svensson scores! (12:34 1st)".
+    // Bracket the scoring side's tally so the goal that just happened stands
+    // out: home goal "[2] - 1", away goal "2 - [1]". Unknown side keeps "2-1".
     const normalizedHomeScore = normalizeNotificationScore(homeScore);
     const normalizedAwayScore = normalizeNotificationScore(awayScore);
+    let message = scorerMessage;
     if (normalizedHomeScore !== null && normalizedAwayScore !== null) {
-        // Bracket the scoring side's tally so the goal that just happened stands
-        // out: home goal "[2] - 1", away goal "2 - [1]". Unknown side keeps "2-1".
+        let scoreMessage;
         if (isHomeTeam === true) {
-            message += ` [${normalizedHomeScore}] - ${normalizedAwayScore}`;
+            scoreMessage = `[${normalizedHomeScore}] - ${normalizedAwayScore}`;
         } else if (isHomeTeam === false) {
-            message += ` ${normalizedHomeScore} - [${normalizedAwayScore}]`;
+            scoreMessage = `${normalizedHomeScore} - [${normalizedAwayScore}]`;
         } else {
-            message += ` ${normalizedHomeScore}-${normalizedAwayScore}`;
+            scoreMessage = `${normalizedHomeScore}-${normalizedAwayScore}`;
         }
+        message = `${scoreMessage} ${scorerMessage}`;
     }
 
     const safeTime = typeof time === 'string' ? time.trim() : '';
