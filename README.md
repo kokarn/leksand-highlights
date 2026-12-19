@@ -4,6 +4,10 @@
 
 A multi-sport API server that provides real-time game data, notifications, and highlights for Swedish sports leagues.
 
+> **3.24.5** — Goal push notifications now put the score first, then the
+> scorer: "[2] - 1 Svensson scores! (12:34 1st)" instead of
+> "Svensson scores! [2] - 1 (12:34 1st)".
+
 > **App 2.38.3** — Fixed game navigation from team pages: tapping a game (e.g.
 > AIK's last game) now opens its detail/stats page instead of bouncing to the
 > football listing. The deep-link handler was running against an empty games
