@@ -133,7 +133,7 @@ test('goal notification message falls back when scorer is unknown', () => {
         period: '2nd half'
     });
 
-    assert.equal(message, "AIK scores! 3-2 (88' 2nd half)");
+    assert.equal(message, "3-2 | AIK | 88' 2nd half");
 });
 
 
@@ -156,7 +156,19 @@ test('goal notification title copes with a missing team name and an unknown spor
 
 test('goal notification brackets the scoring side\'s score', () => {
     const base = { scorerName: 'Svensson', homeScore: 2, awayScore: 1, time: '12:34', period: '1st' };
-    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: true }), 'Svensson scores! [2] - 1 (12:34 1st)');
-    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: false }), 'Svensson scores! 2 - [1] (12:34 1st)');
-    assert.equal(buildGoalNotificationMessage(base), 'Svensson scores! 2-1 (12:34 1st)');
+    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: true }), '[2] - 1 | Svensson | 12:34 1st');
+    assert.equal(buildGoalNotificationMessage({ ...base, isHomeTeam: false }), '2 - [1] | Svensson | 12:34 1st');
+    assert.equal(buildGoalNotificationMessage(base), '2-1 | Svensson | 12:34 1st');
+});
+
+test('goal notification omits missing segments and separators', () => {
+    assert.equal(
+        buildGoalNotificationMessage({ scorerName: 'Svensson', time: '12:34', period: '1st' }),
+        'Svensson | 12:34 1st'
+    );
+    assert.equal(
+        buildGoalNotificationMessage({ scorerName: 'Svensson', homeScore: 2, awayScore: 1, isHomeTeam: true }),
+        '[2] - 1 | Svensson'
+    );
+    assert.equal(buildGoalNotificationMessage({ scorerName: 'Svensson' }), 'Svensson');
 });
