@@ -661,43 +661,42 @@ function buildGoalNotificationMessage({
 }) {
     const safeScorerName = normalizeKnownName(scorerName);
     const safeScoringTeamName = normalizeKnownName(scoringTeamName);
-    let scorerMessage = 'Goal!';
+    let scorerMessage = 'Goal';
 
     if (safeScorerName) {
-        scorerMessage = `${safeScorerName}!`;
+        scorerMessage = safeScorerName;
     } else if (safeScoringTeamName) {
-        scorerMessage = `${safeScoringTeamName}!`;
+        scorerMessage = safeScoringTeamName;
     }
 
-    // Score first, then scorer: "[2] - 1 Svensson! (12:34 1st)".
-    // Bracket the scoring side's tally so the goal that just happened stands
-    // out: home goal "[2] - 1", away goal "2 - [1]". Unknown side keeps "2-1".
+    // Three segments: score | scorer | time/period, e.g.
+    // "[2] - 1 | Svensson | 12:34 1st". Missing segments are omitted along
+    // with their separator. Bracket the scoring side's tally so the goal
+    // that just happened stands out: home goal "[2] - 1", away goal
+    // "2 - [1]". Unknown side keeps "2-1".
+    const segments = [];
     const normalizedHomeScore = normalizeNotificationScore(homeScore);
     const normalizedAwayScore = normalizeNotificationScore(awayScore);
-    let message = scorerMessage;
     if (normalizedHomeScore !== null && normalizedAwayScore !== null) {
-        let scoreMessage;
         if (isHomeTeam === true) {
-            scoreMessage = `[${normalizedHomeScore}] - ${normalizedAwayScore}`;
+            segments.push(`[${normalizedHomeScore}] - ${normalizedAwayScore}`);
         } else if (isHomeTeam === false) {
-            scoreMessage = `${normalizedHomeScore} - [${normalizedAwayScore}]`;
+            segments.push(`${normalizedHomeScore} - [${normalizedAwayScore}]`);
         } else {
-            scoreMessage = `${normalizedHomeScore}-${normalizedAwayScore}`;
+            segments.push(`${normalizedHomeScore}-${normalizedAwayScore}`);
         }
-        message = `${scoreMessage} ${scorerMessage}`;
     }
+
+    segments.push(scorerMessage);
 
     const safeTime = typeof time === 'string' ? time.trim() : '';
     const safePeriod = typeof period === 'string' ? period.trim() : '';
-    if (safeTime) {
-        message += ` (${safeTime}`;
-        if (safePeriod) {
-            message += ` ${safePeriod}`;
-        }
-        message += ')';
+    const timeMessage = [safeTime, safePeriod].filter(Boolean).join(' ');
+    if (timeMessage) {
+        segments.push(timeMessage);
     }
 
-    return message;
+    return segments.join(' | ');
 }
 
 // Map EVERY tracked sport to its own emoji. This must stay in sync with the
