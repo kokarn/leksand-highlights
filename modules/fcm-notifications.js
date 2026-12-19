@@ -664,12 +664,12 @@ function buildGoalNotificationMessage({
     let scorerMessage = 'Goal!';
 
     if (safeScorerName) {
-        scorerMessage = `${safeScorerName} scores!`;
+        scorerMessage = `${safeScorerName}!`;
     } else if (safeScoringTeamName) {
-        scorerMessage = `${safeScoringTeamName} scores!`;
+        scorerMessage = `${safeScoringTeamName}!`;
     }
 
-    // Score first, then scorer: "[2] - 1 Svensson scores! (12:34 1st)".
+    // Score first, then scorer: "[2] - 1 Svensson! (12:34 1st)".
     // Bracket the scoring side's tally so the goal that just happened stands
     // out: home goal "[2] - 1", away goal "2 - [1]". Unknown side keeps "2-1".
     const normalizedHomeScore = normalizeNotificationScore(homeScore);
