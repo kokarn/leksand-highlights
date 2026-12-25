@@ -16,6 +16,7 @@ import { VideoCard } from '../cards';
 import { GoalItem, PenaltyItem, GoalkeeperItem, TimeoutItem, PeriodMarker } from '../events';
 import { VideoPlayer } from '../VideoPlayer';
 import { GameModalHeader } from './GameModalHeader';
+import { getLeagueBySlug } from '../../constants/teamFamilies';
 import { MatchTabBar } from './MatchTabBar';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -523,6 +524,7 @@ export const ShlGameModal = ({
                             awayScore={scoreDisplay.away}
                             state={gameState}
                             startDateTime={startDateTime}
+                            leagueLabel={getLeagueBySlug(standingsSport === 'hockeyallsvenskan' ? 'hockeyallsvenskan' : 'shl')?.label}
                             statusText={game?.statusText}
                             decidedIn={getDecidedIn(game)}
                             onClose={handleClose}

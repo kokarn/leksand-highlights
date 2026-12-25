@@ -730,6 +730,14 @@ class AllsvenskanProvider extends BaseProvider {
 
         if (this.supportsFotbollPlay && !hasFutureGames) {
             const nextYear = year + 1;
+            // Next season's spelordning is published in December, before exact
+            // kickoff times are set in January. ESPN already carries those
+            // fixtures (provisional times on each round's main date), while
+            // FotbollPlay's newest-first window still ends at the finished
+            // season — so without this the app showed no upcoming Allsvenskan
+            // matches at all between seasons.
+            const nextEvents = await this.fetchSeasonEventsSafe(nextYear);
+            games = this.mergeGamesById(games, this.normalizeEvents(nextEvents));
             const nextFpGames = await this.fetchFotbollPlayGamesInWindow(
                 `${nextYear}-01-01`, `${nextYear}-12-31`
             ).catch(() => []);
