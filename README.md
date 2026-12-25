@@ -4,6 +4,13 @@
 
 A multi-sport API server that provides real-time game data, notifications, and highlights for Swedish sports leagues.
 
+> **3.24.6 / App 2.56.2** — The match page now shows which league the match
+> belongs to (SHL/HockeyAllsvenskan, Allsvenskan/Svenska Cupen/Europa &
+> Conference League Qualifying) above the score. Between seasons the
+> Allsvenskan provider also pulls next season's fixtures from ESPN once no
+> future games remain, so the published 2027 spelordning shows up before
+> FotbollPlay carries it (kickoff times provisional until set in January).
+
 > **3.24.5** — Goal push notifications now use three segments — score,
 > scorer, time/period: "[2] - 1 | Svensson | 12:34 1st" instead of
 > "Svensson scores! [2] - 1 (12:34 1st)".

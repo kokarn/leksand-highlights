@@ -14,6 +14,7 @@ import { resolveMediaUrl } from '../../api/shl';
  * @param {string|number} props.awayScore
  * @param {string} props.state - 'pre-game' | 'live' | 'post-game'
  * @param {string} props.startDateTime - ISO date string
+ * @param {string} [props.leagueLabel] - league/competition name shown above the score
  * @param {function} props.onClose
  * @param {{on: boolean, onToggle: function}|null} [props.notificationBell] - the
  *        per-match alerts toggle; omitted where push is unavailable (web, or no
@@ -26,6 +27,7 @@ export const GameModalHeader = ({
     awayScore,
     state,
     startDateTime,
+    leagueLabel = null,
     statusText,
     decidedIn = null,
     onClose,
@@ -72,6 +74,9 @@ export const GameModalHeader = ({
             <TouchableOpacity onPress={onClose} style={themedStyles.closeButton}>
                 <Ionicons name="close" size={24} color={colors.text} />
             </TouchableOpacity>
+            {leagueLabel ? (
+                <Text style={themedStyles.leagueLabel} numberOfLines={1}>{leagueLabel}</Text>
+            ) : null}
             <View style={[themedStyles.scoreHeader, isCompactHeader && themedStyles.scoreHeaderCompact]}>
                 <HomeTeamContainer {...homeTeamProps} style={[themedStyles.scoreTeam, isCompactHeader && themedStyles.scoreTeamCompact]}>
                     {homeTeam.logo ? (
@@ -154,6 +159,15 @@ const createStyles = (colors) => StyleSheet.create({
         left: 16,
         zIndex: 10,
         padding: 8
+    },
+    leagueLabel: {
+        color: colors.textSecondary,
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 1,
+        textAlign: 'center',
+        textTransform: 'uppercase',
+        paddingHorizontal: 56
     },
     scoreHeader: {
         flexDirection: 'row',

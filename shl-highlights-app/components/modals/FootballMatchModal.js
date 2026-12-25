@@ -707,6 +707,7 @@ export const FootballMatchModal = ({ match, details, videos = [], visible, onClo
                     awayScore={awayScore}
                     state={info?.state}
                     startDateTime={startDateTime}
+                    leagueLabel={getLeagueBySlug(sport)?.label}
                     statusText={info?.statusText}
                     onClose={handleClose}
                     onTeamPress={(side) => navigateToHeaderTeam(side === 'home' ? homeCode : awayCode)}
